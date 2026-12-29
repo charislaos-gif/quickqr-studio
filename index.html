@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickQR Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    body { margin: 0; background: #0f1115; color: #f3f4f6; font-family: system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; align-items: center; min-height: 100vh; padding: 2rem; }
+    .box { background: #181b22; padding: 1.5rem; border-radius: 14px; width: 100%; max-width: 380px; }
+    input { width: 100%; padding: 0.65rem; margin: 0.3rem 0 1rem; border-radius: 8px; border: 1px solid #2d333f; background: #111318; color: #fff; }
+    button { width: 100%; padding: 0.75rem; border: 0; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 600; cursor: pointer; }
+    #card { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 14px; padding: 2rem 1.5rem; text-align: center; }
+    #qrcode { background: #fff; padding: 10px; border-radius: 10px; display: inline-block; margin: 1rem 0; }
+    .badge { display: inline-block; background: rgba(59,130,246,0.2); color: #60a5fa; padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <label>Title</label>
+    <input id="t" value="Studio Appointments" oninput="render()" />
+    <label>Subtitle</label>
+    <input id="s" value="Scan to book online" oninput="render()" />
+    <label>URL</label>
+    <input id="u" value="https://example.com" oninput="render()" />
+    <label>Tag</label>
+    <input id="b" value="@studio.booking" oninput="render()" />
+    <button onclick="savePng()">Download PNG</button>
+  </div>
+  <div class="box">
+    <div id="card">
+      <h2 id="ct">Studio Appointments</h2>
+      <p id="cs">Scan to book online</p>
+      <div id="qrcode"></div><br />
+      <span class="badge" id="cb">@studio.booking</span>
+    </div>
+  </div>
+  <script>
+    const qr = new QRCode(document.getElementById("qrcode"), { text: "https://example.com", width: 160, height: 160, correctLevel: QRCode.CorrectLevel.H });
+    function render() {
+      ct.textContent = t.value || "Title";
+      cs.textContent = s.value || "";
+      cb.textContent = b.value || "";
+      qr.clear();
+      qr.makeCode(u.value || "https://example.com");
+    }
+    function savePng() {
+      html2canvas(document.getElementById("card"), { scale: 2 }).then(c => {
+        const a = document.createElement("a");
+        a.download = "qr-card.png";
+        a.href = c.toDataURL("image/png");
+        a.click();
+      });
+    }
+  </script>
+</body>
+</html>
