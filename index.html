@@ -3,55 +3,182 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuickQR Studio</title>
+  <title>QuickQR Studio — Instant Booking QR Card Generator</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <style>
-    body { margin: 0; background: #0f1115; color: #f3f4f6; font-family: system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 2rem; justify-content: center; align-items: center; min-height: 100vh; padding: 2rem; }
-    .box { background: #181b22; padding: 1.5rem; border-radius: 14px; width: 100%; max-width: 380px; }
-    input { width: 100%; padding: 0.65rem; margin: 0.3rem 0 1rem; border-radius: 8px; border: 1px solid #2d333f; background: #111318; color: #fff; }
-    button { width: 100%; padding: 0.75rem; border: 0; border-radius: 8px; background: #3b82f6; color: #fff; font-weight: 600; cursor: pointer; }
-    #card { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 14px; padding: 2rem 1.5rem; text-align: center; }
-    #qrcode { background: #fff; padding: 10px; border-radius: 10px; display: inline-block; margin: 1rem 0; }
-    .badge { display: inline-block; background: rgba(59,130,246,0.2); color: #60a5fa; padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.85rem; }
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 900px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+    @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--panel);
+      padding: 1.5rem;
+      border-radius: 16px;
+      border: 1px solid #262a34;
+    }
+    h1 { margin-top: 0; font-size: 1.5rem; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.85rem 0 0.35rem; }
+    input[type="text"], input[type="url"] {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      border: 1px solid #2e3340;
+      background: #111318;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .presets { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
+    .preset-btn {
+      padding: 0.4rem 0.75rem;
+      border-radius: 6px;
+      border: 1px solid #2e3340;
+      background: #111318;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    .preset-btn:hover { border-color: var(--accent); }
+    .preview-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    #card {
+      width: 300px;
+      padding: 2rem 1.5rem;
+      border-radius: 20px;
+      text-align: center;
+      background: #141414;
+      color: #ffffff;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+      transition: all 0.2s ease;
+    }
+    #card h2 { margin: 0 0 0.25rem; font-size: 1.35rem; }
+    #card p.sub { margin: 0 0 1.25rem; font-size: 0.85rem; opacity: 0.75; }
+    #qrcode {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 12px;
+      display: inline-block;
+    }
+    #card p.cta { margin: 1.25rem 0 0; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.5px; }
+    .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; width: 300px; }
+    .btn {
+      flex: 1;
+      padding: 0.75rem;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-secondary { background: #262a34; color: white; }
   </style>
 </head>
 <body>
-  <div class="box">
-    <label>Title</label>
-    <input id="t" value="Studio Appointments" oninput="render()" />
-    <label>Subtitle</label>
-    <input id="s" value="Scan to book online" oninput="render()" />
-    <label>URL</label>
-    <input id="u" value="https://example.com" oninput="render()" />
-    <label>Tag</label>
-    <input id="b" value="@studio.booking" oninput="render()" />
-    <button onclick="savePng()">Download PNG</button>
-  </div>
-  <div class="box">
-    <div id="card">
-      <h2 id="ct">Studio Appointments</h2>
-      <p id="cs">Scan to book online</p>
-      <div id="qrcode"></div><br />
-      <span class="badge" id="cb">@studio.booking</span>
+  <div class="container">
+    <div class="panel">
+      <h1>QuickQR Studio</h1>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-top: -0.5rem;">Generate clean booking & profile QR cards in seconds.</p>
+
+      <label>Brand / Business Name</label>
+      <input type="text" id="brandInput" value="Studio Cuts" oninput="updateCard()" />
+
+      <label>Handle / Subtitle</label>
+      <input type="text" id="subInput" value="@studiocuts • Appointments" oninput="updateCard()" />
+
+      <label>Booking or Profile URL</label>
+      <input type="url" id="urlInput" value="https://koalendar.com" oninput="updateCard()" />
+
+      <label>Call to Action</label>
+      <input type="text" id="ctaInput" value="SCAN TO BOOK" oninput="updateCard()" />
+
+      <label>Theme Presets</label>
+      <div class="presets">
+        <button class="preset-btn" onclick="applyTheme('#141414', '#ffffff', '#d4af37')">Obsidian Gold</button>
+        <button class="preset-btn" onclick="applyTheme('#ffffff', '#111827', '#111827')">Clean Light</button>
+        <button class="preset-btn" onclick="applyTheme('#064e3b', '#ecfdf5', '#34d399')">Emerald</button>
+        <button class="preset-btn" onclick="applyTheme('#1e1b4b', '#eef2ff', '#818cf8')">Midnight</button>
+      </div>
+    </div>
+
+    <div class="panel preview-area">
+      <div id="card">
+        <h2 id="cardBrand">Studio Cuts</h2>
+        <p class="sub" id="cardSub">@studiocuts • Appointments</p>
+        <div id="qrcode"></div>
+        <p class="cta" id="cardCta">SCAN TO BOOK</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" onclick="downloadCard()">Download PNG</button>
+        <button class="btn btn-secondary" onclick="copyLink()">Copy Link</button>
+      </div>
     </div>
   </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script>
-    const qr = new QRCode(document.getElementById("qrcode"), { text: "https://example.com", width: 160, height: 160, correctLevel: QRCode.CorrectLevel.H });
-    function render() {
-      ct.textContent = t.value || "Title";
-      cs.textContent = s.value || "";
-      cb.textContent = b.value || "";
+    let qr = new QRCode(document.getElementById("qrcode"), {
+      text: "https://koalendar.com",
+      width: 160,
+      height: 160,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    function updateCard() {
+      document.getElementById("cardBrand").innerText = document.getElementById("brandInput").value || "Brand Name";
+      document.getElementById("cardSub").innerText = document.getElementById("subInput").value;
+      document.getElementById("cardCta").innerText = document.getElementById("ctaInput").value;
+      const url = document.getElementById("urlInput").value || "https://example.com";
       qr.clear();
-      qr.makeCode(u.value || "https://example.com");
+      qr.makeCode(url);
     }
-    function savePng() {
-      html2canvas(document.getElementById("card"), { scale: 2 }).then(c => {
-        const a = document.createElement("a");
-        a.download = "qr-card.png";
-        a.href = c.toDataURL("image/png");
-        a.click();
+
+    function applyTheme(bg, text, accent) {
+      const card = document.getElementById("card");
+      card.style.background = bg;
+      card.style.color = text;
+      document.getElementById("cardCta").style.color = accent;
+    }
+
+    function downloadCard() {
+      html2canvas(document.getElementById("card"), { scale: 3, backgroundColor: null }).then(canvas => {
+        const link = document.createElement("a");
+        link.download = "quickqr-card.png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
       });
+    }
+
+    function copyLink() {
+      const url = document.getElementById("urlInput").value;
+      navigator.clipboard.writeText(url);
+      alert("Booking link copied to clipboard!");
     }
   </script>
 </body>
