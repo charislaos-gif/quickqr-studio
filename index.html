@@ -23,7 +23,7 @@
       padding: 2rem 1rem;
     }
     .container {
-      max-width: 920px;
+      max-width: 940px;
       width: 100%;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -36,7 +36,26 @@
       border-radius: 16px;
       border: 1px solid #262a34;
     }
-    h1 { margin-top: 0; font-size: 1.5rem; }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.5rem;
+      flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .builder-link {
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid #2e3340;
+      background: #111318;
+      color: #93c5fd;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .builder-link:hover { border-color: var(--accent); }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.85rem 0 0.35rem; }
     input[type="text"], input[type="url"] {
       width: 100%;
@@ -49,19 +68,19 @@
     }
     .mode-switch {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 0.5rem;
       margin-top: 0.35rem;
     }
     .mode-btn {
-      padding: 0.55rem 0.75rem;
+      padding: 0.55rem 0.6rem;
       border-radius: 8px;
       border: 1px solid #2e3340;
       background: #111318;
       color: var(--muted);
       cursor: pointer;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
     }
     .mode-btn.active {
       background: var(--accent);
@@ -87,6 +106,13 @@
       font-size: 0.85rem;
       color: var(--muted);
       cursor: pointer;
+    }
+    .helper-link {
+      display: inline-block;
+      margin-top: 0.45rem;
+      color: #93c5fd;
+      font-size: 0.84rem;
+      text-decoration: none;
     }
     .preview-area {
       display: flex;
@@ -143,13 +169,17 @@
 <body>
   <div class="container">
     <div class="panel">
-      <h1>QuickQR Studio</h1>
-      <p style="color: var(--muted); font-size: 0.9rem; margin-top: -0.5rem;">Generate clean booking & Instagram QR cards in seconds.</p>
+      <div class="header-row">
+        <h1>QuickQR Studio</h1>
+        <a class="builder-link" href="dashboard.html">Login / Builder</a>
+      </div>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-top: 0;">Generate booking, Instagram, or custom booking-page QR cards.</p>
 
       <label>QR Mode</label>
       <div class="mode-switch">
         <button type="button" id="modeBooking" class="mode-btn active" onclick="setMode('booking')">Booking Link</button>
         <button type="button" id="modeInstagram" class="mode-btn" onclick="setMode('instagram')">Instagram QR</button>
+        <button type="button" id="modeBookingPage" class="mode-btn" onclick="setMode('bookingpage')">Booking Page</button>
       </div>
 
       <label>Brand / Business Name</label>
@@ -168,6 +198,12 @@
         <input type="text" id="igInput" value="studiocuts" oninput="updateCard()" />
       </div>
 
+      <div id="pageFields" style="display: none;">
+        <label>Custom Booking Page URL</label>
+        <input type="url" id="pageUrlInput" value="https://charislaos-gif.github.io/quickqr-studio/book.html" oninput="updateCard()" />
+        <a class="helper-link" href="dashboard.html">Create or edit your Booking Page in Dashboard →</a>
+      </div>
+
       <label>Call to Action</label>
       <input type="text" id="ctaInput" value="SCAN TO BOOK" oninput="updateCard()" />
 
@@ -181,7 +217,7 @@
 
       <label class="checkbox-row">
         <input type="checkbox" id="badgeToggle" checked onchange="toggleBadge()" />
-        Show mode badge on card (BOOKING / INSTAGRAM)
+        Show mode badge on card
       </label>
     </div>
 
@@ -203,7 +239,13 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script>
+    const ACTIVE_BOOK_KEY = "quickqr_active_booking_url";
     let currentMode = "booking";
+
+    const savedBookingUrl = localStorage.getItem(ACTIVE_BOOK_KEY);
+    if (savedBookingUrl) {
+      document.getElementById("pageUrlInput").value = savedBookingUrl;
+    }
 
     let qr = new QRCode(document.getElementById("qrcode"), {
       text: "https://koalendar.com",
@@ -219,22 +261,33 @@
         const handle = document.getElementById("igInput").value.trim().replace(/^@/, "") || "instagram";
         return `https://www.instagram.com/${handle}/`;
       }
+      if (currentMode === "bookingpage") {
+        return document.getElementById("pageUrlInput").value.trim() || "https://charislaos-gif.github.io/quickqr-studio/book.html";
+      }
       return document.getElementById("urlInput").value.trim() || "https://example.com";
     }
 
     function setMode(mode) {
       currentMode = mode;
       const isIg = mode === "instagram";
-      document.getElementById("modeBooking").classList.toggle("active", !isIg);
+      const isPage = mode === "bookingpage";
+
+      document.getElementById("modeBooking").classList.toggle("active", !isIg && !isPage);
       document.getElementById("modeInstagram").classList.toggle("active", isIg);
-      document.getElementById("bookingFields").style.display = isIg ? "none" : "block";
+      document.getElementById("modeBookingPage").classList.toggle("active", isPage);
+
+      document.getElementById("bookingFields").style.display = (!isIg && !isPage) ? "block" : "none";
       document.getElementById("instagramFields").style.display = isIg ? "block" : "none";
-      document.getElementById("cardBadge").innerText = isIg ? "INSTAGRAM" : "BOOKING";
+      document.getElementById("pageFields").style.display = isPage ? "block" : "none";
+
+      document.getElementById("cardBadge").innerText = isIg ? "INSTAGRAM" : (isPage ? "BOOK PAGE" : "BOOKING");
 
       const ctaInput = document.getElementById("ctaInput");
       if (isIg && ctaInput.value === "SCAN TO BOOK") {
         ctaInput.value = "FOLLOW ON INSTAGRAM";
-      } else if (!isIg && ctaInput.value === "FOLLOW ON INSTAGRAM") {
+      } else if (isPage && (ctaInput.value === "SCAN TO BOOK" || ctaInput.value === "FOLLOW ON INSTAGRAM")) {
+        ctaInput.value = "OPEN BOOKING PAGE";
+      } else if (!isIg && !isPage && (ctaInput.value === "FOLLOW ON INSTAGRAM" || ctaInput.value === "OPEN BOOKING PAGE")) {
         ctaInput.value = "SCAN TO BOOK";
       }
       updateCard();
@@ -265,7 +318,10 @@
     }
 
     function downloadCard() {
-      const filename = currentMode === "instagram" ? "quickqr-instagram.png" : "quickqr-booking.png";
+      const filename =
+        currentMode === "instagram" ? "quickqr-instagram.png" :
+        currentMode === "bookingpage" ? "quickqr-booking-page.png" :
+        "quickqr-booking.png";
       html2canvas(document.getElementById("card"), { scale: 3, backgroundColor: null }).then(canvas => {
         const link = document.createElement("a");
         link.download = filename;
@@ -278,6 +334,11 @@
       const target = getActiveTarget();
       navigator.clipboard.writeText(target);
       alert(`Copied: ${target}`);
+    }
+
+    const initialMode = new URLSearchParams(window.location.search).get("mode");
+    if (initialMode === "bookingpage" || initialMode === "instagram" || initialMode === "booking") {
+      setMode(initialMode);
     }
   </script>
 </body>
