@@ -12,3 +12,14 @@ A lightweight, zero-dependency web utility for generating printable and shareabl
 1. Clone the repository:
    ```bash
    git clone [https://github.com/charislaos-gif/quickqr-studio.git](https://github.com/charislaos-gif/quickqr-studio.git)
+## Changelog
+
+### v1.1.0 (December 2026)
+- Added 4 one-click theme presets (Obsidian Gold, Clean Light, Emerald, Midnight)
+- Added subtitle/handle field for social media or booking details
+- Added quick "Copy Link" button alongside 3x high-res PNG export
+
+## Roadmap
+- [ ] Custom logo upload inside the QR card
+- [ ] SVG vector export for print shops & vinyl stickers
+- [ ] Custom font selector
