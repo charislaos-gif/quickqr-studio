@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QuickQR Studio — Instant Booking QR Card Generator</title>
+  <title>QuickQR Studio — Instant Booking & Instagram QR Card Generator</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -23,7 +23,7 @@
       padding: 2rem 1rem;
     }
     .container {
-      max-width: 900px;
+      max-width: 920px;
       width: 100%;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -47,6 +47,27 @@
       color: var(--text);
       font-size: 0.95rem;
     }
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.35rem;
+    }
+    .mode-btn {
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid #2e3340;
+      background: #111318;
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
     .presets { display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap; }
     .preset-btn {
       padding: 0.4rem 0.75rem;
@@ -58,6 +79,15 @@
       font-size: 0.8rem;
     }
     .preset-btn:hover { border-color: var(--accent); }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
     .preview-area {
       display: flex;
       flex-direction: column;
@@ -66,13 +96,26 @@
     }
     #card {
       width: 300px;
-      padding: 2rem 1.5rem;
+      padding: 1.75rem 1.5rem 2rem;
       border-radius: 20px;
       text-align: center;
       background: #141414;
       color: #ffffff;
       box-shadow: 0 20px 40px rgba(0,0,0,0.4);
       transition: all 0.2s ease;
+    }
+    .card-badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 0.85rem;
+      border: 1px solid #d4af37;
+      color: #d4af37;
+      background: rgba(212, 175, 55, 0.12);
     }
     #card h2 { margin: 0 0 0.25rem; font-size: 1.35rem; }
     #card p.sub { margin: 0 0 1.25rem; font-size: 0.85rem; opacity: 0.75; }
@@ -82,7 +125,7 @@
       border-radius: 12px;
       display: inline-block;
     }
-    #card p.cta { margin: 1.25rem 0 0; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.5px; }
+    #card p.cta { margin: 1.25rem 0 0; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.5px; color: #d4af37; }
     .actions { display: flex; gap: 0.75rem; margin-top: 1.5rem; width: 300px; }
     .btn {
       flex: 1;
@@ -101,7 +144,13 @@
   <div class="container">
     <div class="panel">
       <h1>QuickQR Studio</h1>
-      <p style="color: var(--muted); font-size: 0.9rem; margin-top: -0.5rem;">Generate clean booking & profile QR cards in seconds.</p>
+      <p style="color: var(--muted); font-size: 0.9rem; margin-top: -0.5rem;">Generate clean booking & Instagram QR cards in seconds.</p>
+
+      <label>QR Mode</label>
+      <div class="mode-switch">
+        <button type="button" id="modeBooking" class="mode-btn active" onclick="setMode('booking')">Booking Link</button>
+        <button type="button" id="modeInstagram" class="mode-btn" onclick="setMode('instagram')">Instagram QR</button>
+      </div>
 
       <label>Brand / Business Name</label>
       <input type="text" id="brandInput" value="Studio Cuts" oninput="updateCard()" />
@@ -109,23 +158,36 @@
       <label>Handle / Subtitle</label>
       <input type="text" id="subInput" value="@studiocuts • Appointments" oninput="updateCard()" />
 
-      <label>Booking or Profile URL</label>
-      <input type="url" id="urlInput" value="https://koalendar.com" oninput="updateCard()" />
+      <div id="bookingFields">
+        <label>Booking or Profile URL</label>
+        <input type="url" id="urlInput" value="https://koalendar.com" oninput="updateCard()" />
+      </div>
+
+      <div id="instagramFields" style="display: none;">
+        <label>Instagram Username (without @)</label>
+        <input type="text" id="igInput" value="studiocuts" oninput="updateCard()" />
+      </div>
 
       <label>Call to Action</label>
       <input type="text" id="ctaInput" value="SCAN TO BOOK" oninput="updateCard()" />
 
       <label>Theme Presets</label>
       <div class="presets">
-        <button class="preset-btn" onclick="applyTheme('#141414', '#ffffff', '#d4af37')">Obsidian Gold</button>
-        <button class="preset-btn" onclick="applyTheme('#ffffff', '#111827', '#111827')">Clean Light</button>
-        <button class="preset-btn" onclick="applyTheme('#064e3b', '#ecfdf5', '#34d399')">Emerald</button>
-        <button class="preset-btn" onclick="applyTheme('#1e1b4b', '#eef2ff', '#818cf8')">Midnight</button>
+        <button type="button" class="preset-btn" onclick="applyTheme('#141414', '#ffffff', '#d4af37', 'rgba(212,175,55,0.12)')">Obsidian Gold</button>
+        <button type="button" class="preset-btn" onclick="applyTheme('#ffffff', '#111827', '#111827', 'rgba(17,24,39,0.08)')">Clean Light</button>
+        <button type="button" class="preset-btn" onclick="applyTheme('#064e3b', '#ecfdf5', '#34d399', 'rgba(52,211,153,0.14)')">Emerald</button>
+        <button type="button" class="preset-btn" onclick="applyTheme('#1e1b4b', '#eef2ff', '#a5b4fc', 'rgba(165,180,252,0.14)')">Midnight</button>
       </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="badgeToggle" checked onchange="toggleBadge()" />
+        Show mode badge on card (BOOKING / INSTAGRAM)
+      </label>
     </div>
 
     <div class="panel preview-area">
       <div id="card">
+        <div id="cardBadge" class="card-badge">BOOKING</div>
         <h2 id="cardBrand">Studio Cuts</h2>
         <p class="sub" id="cardSub">@studiocuts • Appointments</p>
         <div id="qrcode"></div>
@@ -133,14 +195,16 @@
       </div>
 
       <div class="actions">
-        <button class="btn btn-primary" onclick="downloadCard()">Download PNG</button>
-        <button class="btn btn-secondary" onclick="copyLink()">Copy Link</button>
+        <button type="button" class="btn btn-primary" onclick="downloadCard()">Download PNG</button>
+        <button type="button" class="btn btn-secondary" onclick="copyLink()">Copy Link</button>
       </div>
     </div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script>
+    let currentMode = "booking";
+
     let qr = new QRCode(document.getElementById("qrcode"), {
       text: "https://koalendar.com",
       width: 160,
@@ -150,35 +214,70 @@
       correctLevel: QRCode.CorrectLevel.H
     });
 
+    function getActiveTarget() {
+      if (currentMode === "instagram") {
+        const handle = document.getElementById("igInput").value.trim().replace(/^@/, "") || "instagram";
+        return `https://www.instagram.com/${handle}/`;
+      }
+      return document.getElementById("urlInput").value.trim() || "https://example.com";
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      const isIg = mode === "instagram";
+      document.getElementById("modeBooking").classList.toggle("active", !isIg);
+      document.getElementById("modeInstagram").classList.toggle("active", isIg);
+      document.getElementById("bookingFields").style.display = isIg ? "none" : "block";
+      document.getElementById("instagramFields").style.display = isIg ? "block" : "none";
+      document.getElementById("cardBadge").innerText = isIg ? "INSTAGRAM" : "BOOKING";
+
+      const ctaInput = document.getElementById("ctaInput");
+      if (isIg && ctaInput.value === "SCAN TO BOOK") {
+        ctaInput.value = "FOLLOW ON INSTAGRAM";
+      } else if (!isIg && ctaInput.value === "FOLLOW ON INSTAGRAM") {
+        ctaInput.value = "SCAN TO BOOK";
+      }
+      updateCard();
+    }
+
+    function toggleBadge() {
+      const show = document.getElementById("badgeToggle").checked;
+      document.getElementById("cardBadge").style.display = show ? "inline-block" : "none";
+    }
+
     function updateCard() {
       document.getElementById("cardBrand").innerText = document.getElementById("brandInput").value || "Brand Name";
       document.getElementById("cardSub").innerText = document.getElementById("subInput").value;
       document.getElementById("cardCta").innerText = document.getElementById("ctaInput").value;
-      const url = document.getElementById("urlInput").value || "https://example.com";
       qr.clear();
-      qr.makeCode(url);
+      qr.makeCode(getActiveTarget());
     }
 
-    function applyTheme(bg, text, accent) {
+    function applyTheme(bg, text, accent, badgeBg) {
       const card = document.getElementById("card");
+      const badge = document.getElementById("cardBadge");
       card.style.background = bg;
       card.style.color = text;
       document.getElementById("cardCta").style.color = accent;
+      badge.style.color = accent;
+      badge.style.borderColor = accent;
+      badge.style.background = badgeBg;
     }
 
     function downloadCard() {
+      const filename = currentMode === "instagram" ? "quickqr-instagram.png" : "quickqr-booking.png";
       html2canvas(document.getElementById("card"), { scale: 3, backgroundColor: null }).then(canvas => {
         const link = document.createElement("a");
-        link.download = "quickqr-card.png";
+        link.download = filename;
         link.href = canvas.toDataURL("image/png");
         link.click();
       });
     }
 
     function copyLink() {
-      const url = document.getElementById("urlInput").value;
-      navigator.clipboard.writeText(url);
-      alert("Booking link copied to clipboard!");
+      const target = getActiveTarget();
+      navigator.clipboard.writeText(target);
+      alert(`Copied: ${target}`);
     }
   </script>
 </body>
