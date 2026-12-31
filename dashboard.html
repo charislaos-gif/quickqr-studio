@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickQR Studio — Booking Page Builder</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --border: #262a34;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 2rem 1rem; }
+    .wrap { max-width: 820px; margin: 0 auto; display: grid; gap: 1.5rem; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+    h1, h2 { margin-top: 0; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 680px) { .row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0.3rem; }
+    input, textarea {
+      width: 100%; padding: 0.65rem 0.8rem; border-radius: 8px;
+      border: 1px solid #2e3340; background: #111318; color: var(--text); font-size: 0.95rem;
+    }
+    .btn-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1rem; }
+    button, a.btn {
+      padding: 0.7rem 1rem; border-radius: 10px; border: none; font-weight: 600;
+      cursor: pointer; text-decoration: none; font-size: 0.9rem; display: inline-block;
+    }
+    .primary { background: var(--accent); color: #fff; }
+    .secondary { background: #262a34; color: #fff; }
+    .ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+    .link-box {
+      margin-top: 1rem; padding: 0.8rem; border-radius: 10px;
+      background: #111318; border: 1px dashed #3b82f6; word-break: break-all; font-size: 0.88rem;
+    }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+    .status { font-size: 0.85rem; color: #34d399; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="panel top-bar">
+      <div>
+        <h1 style="margin-bottom:0.2rem;">Booking Page Builder</h1>
+        <div id="sessionStatus" class="status">Not signed in</div>
+      </div>
+      <div class="btn-row" style="margin-top:0;">
+        <a class="btn ghost" href="index.html">Back to QR Studio</a>
+        <button class="btn secondary" id="logoutBtn" onclick="logout()" style="display:none;">Log out</button>
+      </div>
+    </div>
+
+    <div class="panel" id="authPanel">
+      <h2>Login or Sign Up</h2>
+      <p style="color:var(--muted); margin-top:-0.4rem; font-size:0.9rem;">
+        Accounts are stored locally in this browser (no backend required for GitHub Pages).
+      </p>
+      <div class="row">
+        <div>
+          <label>Email</label>
+          <input type="email" id="authEmail" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label>Password</label>
+          <input type="password" id="authPass" placeholder="••••••••" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="primary" onclick="signUp()">Sign Up</button>
+        <button class="secondary" onclick="login()">Log In</button>
+      </div>
+    </div>
+
+    <div class="panel" id="builderPanel" style="display:none;">
+      <h2>Your Booking Page Settings</h2>
+      <div class="row">
+        <div>
+          <label>Studio / Brand Name</label>
+          <input type="text" id="brand" placeholder="Studio Cuts" />
+        </div>
+        <div>
+          <label>WhatsApp Number (with country code, no +)</label>
+          <input type="text" id="whatsapp" placeholder="35799123456" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>Instagram Handle</label>
+          <input type="text" id="ig" placeholder="@studiocuts" />
+        </div>
+        <div>
+          <label>Working Hours</label>
+          <input type="text" id="hours" placeholder="Mon–Sat, 09:00–19:00" />
+        </div>
+      </div>
+      <label>Services (one per line: Name | Price | Duration)</label>
+      <textarea id="services" rows="4" placeholder="Skin Fade | €18 | 40m&#10;Beard Trim | €12 | 25m&#10;Fade + Beard | €28 | 60m"></textarea>
+
+      <div class="btn-row">
+        <button class="primary" onclick="saveAndGenerate()">Save & Generate Booking Link</button>
+        <button class="secondary" onclick="useInQrStudio()">Send Link to QR Studio</button>
+      </div>
+
+      <div id="outputBox" style="display:none;">
+        <div class="link-box" id="bookingUrlText"></div>
+        <div class="btn-row">
+          <button class="secondary" onclick="copyBookingUrl()">Copy Booking Link</button>
+          <a class="btn ghost" id="openBookLink" target="_blank">Open Booking Page</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const USERS_KEY = "quickqr_users_v1";
+    const SESSION_KEY = "quickqr_session_v1";
+    const ACTIVE_BOOK_KEY = "quickqr_active_booking_url";
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+    }
+
+    function encodeData(obj) {
+      const json = JSON.stringify(obj);
+      return btoa(unescape(encodeURIComponent(json)));
+    }
+
+    function signUp() {
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("authPass").value;
+      if (!email || !pass) return alert("Enter email and password.");
+      const users = getUsers();
+      if (users[email]) return alert("Account already exists. Click Log In.");
+      users[email] = {
+        pass,
+        profile: {
+          brand: "Studio Cuts",
+          whatsapp: "",
+          ig: "@studiocuts",
+          hours: "Mon–Sat, 09:00–19:00",
+          services: "Skin Fade | €18 | 40m\nBeard Trim | €12 | 25m"
+        }
+      };
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      localStorage.setItem(SESSION_KEY, email);
+      renderSession();
+    }
+
+    function login() {
+      const email = document.getElementById("authEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("authPass").value;
+      const users = getUsers();
+      if (!users[email] || users[email].pass !== pass) return alert("Invalid credentials.");
+      localStorage.setItem(SESSION_KEY, email);
+      renderSession();
+    }
+
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      renderSession();
+    }
+
+    function buildBookingUrl(profile) {
+      const encoded = encodeData(profile);
+      const base = window.location.href.replace(/dashboard\.html.*$/, "");
+      return `${base}book.html?d=${encodeURIComponent(encoded)}`;
+    }
+
+    function saveAndGenerate() {
+      const email = localStorage.getItem(SESSION_KEY);
+      if (!email) return;
+      const users = getUsers();
+      const profile = {
+        brand: document.getElementById("brand").value.trim() || "Studio",
+        whatsapp: document.getElementById("whatsapp").value.trim().replace(/\D/g, ""),
+        ig: document.getElementById("ig").value.trim(),
+        hours: document.getElementById("hours").value.trim(),
+        services: document.getElementById("services").value.trim()
+      };
+      users[email].profile = profile;
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+      const url = buildBookingUrl(profile);
+      localStorage.setItem(ACTIVE_BOOK_KEY, url);
+      document.getElementById("outputBox").style.display = "block";
+      document.getElementById("bookingUrlText").innerText = url;
+      document.getElementById("openBookLink").href = url;
+    }
+
+    function useInQrStudio() {
+      saveAndGenerate();
+      window.location.href = "index.html?mode=bookingpage";
+    }
+
+    function copyBookingUrl() {
+      const url = document.getElementById("bookingUrlText").innerText;
+      navigator.clipboard.writeText(url);
+      alert("Booking link copied!");
+    }
+
+    function renderSession() {
+      const email = localStorage.getItem(SESSION_KEY);
+      const users = getUsers();
+      const loggedIn = Boolean(email && users[email]);
+      document.getElementById("authPanel").style.display = loggedIn ? "none" : "block";
+      document.getElementById("builderPanel").style.display = loggedIn ? "block" : "none";
+      document.getElementById("logoutBtn").style.display = loggedIn ? "inline-block" : "none";
+      document.getElementById("sessionStatus").innerText = loggedIn ? `Signed in as ${email}` : "Not signed in";
+
+      if (loggedIn) {
+        const p = users[email].profile || {};
+        document.getElementById("brand").value = p.brand || "";
+        document.getElementById("whatsapp").value = p.whatsapp || "";
+        document.getElementById("ig").value = p.ig || "";
+        document.getElementById("hours").value = p.hours || "";
+        document.getElementById("services").value = p.services || "";
+      }
+    }
+
+    renderSession();
+  </script>
+</body>
+</html>
